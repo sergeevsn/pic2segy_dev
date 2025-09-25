@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>pic2segy - Конвертер изображений в SEG-Y</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Site Header -->
+        <header class="flex items-center justify-between mb-8">
+            <!-- Logo and Title -->
+            <div class="flex items-center">
+                <img src="logo1.png" alt="pic2segy Logo" class="h-16 w-auto mr-4">
+                <h1 class="text-4xl font-bold text-gray-800">
+                    pic2segy
+                </h1>
+            </div>
+            
+            <!-- Navigation Links -->
+            <nav class="flex items-center space-x-6">
+                <a href="https://sergeevsergei.ru" class="text-gray-600 hover:text-blue-600 transition-colors duration-200 font-medium">
+                    Сайт разработчика
+                </a>
+                <a href="https://github.com/sergeevsn" class="text-gray-600 hover:text-gray-900 transition-colors duration-200 font-medium">
+                    Github
+                </a>
+                <a href="https://t.me/sergeewsergei" class="text-gray-600 hover:text-blue-500 transition-colors duration-200 font-medium">
+                    Telegram
+                </a>
+            </nav>
+        </header>
+        
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Upload and Parameters Panel -->
+            <div class="lg:w-80 lg:max-w-80 space-y-6">
+                <!-- Image Upload Component -->
+                <div id="image-uploader" class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4">Загрузка изображения</h2>
+                    
+                    <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-blue-400 transition-colors">
+                        <div class="text-gray-500">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <p class="mt-2">Нажмите или перетащите изображение сюда</p>
+                            <p class="text-sm text-gray-400">PNG, JPG, BMP</p>
+                        </div>
+                    </div>
+                    
+                    <input id="file-input" type="file" accept="image/*" class="hidden">
+                    
+                    <div class="mt-4">
+                        <button id="select-file-btn" class="w-full bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 transition-colors">
+                            Выбрать файл
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Parameters Panel -->
+                <div id="parameters-panel" class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4">Параметры обработки</h2>
+                    
+                    <div class="space-y-6">
+                        <!-- Main Parameters -->
+                        <div>
+                            <h3 class="text-lg font-medium mb-3">Основные параметры</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                                        Шаг по времени (dt), с
+                                    </label>
+                                    <input id="dt" type="number" step="0.0001" min="0.0001" max="0.01" value="0.001" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                
+                                <div class="flex items-center">
+                                    <input id="use-convolution" type="checkbox" checked 
+                                           class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                    <label for="use-convolution" class="ml-2 block text-sm text-gray-700">
+                                        Использовать свертку с импульсом Рикера
+                                    </label>
+                                </div>
+                                
+                                <div id="ricker-parameters" class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Частота импульса Рикера, Гц
+                                        </label>
+                                        <input id="ricker-frequency" type="number" step="1" min="1" max="200" value="30" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Noise Parameters -->
+                        <div>
+                            <div class="flex items-center mb-3">
+                                <input id="add-noise" type="checkbox" 
+                                       class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                                <label for="add-noise" class="ml-2 block text-lg font-medium text-gray-700">
+                                    Добавить шум
+                                </label>
+                            </div>
+                            <div id="noise-parameters" class="space-y-4 hidden">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                                        Уровень шума, %
+                                    </label>
+                                    <input id="noise-level" type="number" step="5" min="0" max="100" value="25" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            f_min, Гц
+                                        </label>
+                                        <input id="noise-f-min" type="number" step="0.5" min="0.1" max="50" value="2" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            f_max, Гц
+                                        </label>
+                                        <input id="noise-f-max" type="number" step="5" min="10" max="200" value="80" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                                        Количество гармоник
+                                    </label>
+                                    <input id="n-harmonics" type="number" step="5" min="5" max="100" value="20" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- SEG-Y Export Parameters -->
+                        <div>
+                            <h3 class="text-lg font-medium mb-3">Экспорт SEG-Y</h3>
+                            <div class="space-y-4">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Время начала, с
+                                        </label>
+                                        <input id="min-time" type="number" step="0.001" min="0" value="0" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Время окончания, с
+                                        </label>
+                                        <input id="max-time" type="number" step="0.001" min="0" value="0" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <p class="text-xs text-gray-500 mt-1">0 = использовать все время</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Начальная трасса
+                                        </label>
+                                        <input id="min-trace" type="number" step="1" min="1" value="1" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                                            Конечная трасса
+                                        </label>
+                                        <input id="max-trace" type="number" step="1" min="0" value="0" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <p class="text-xs text-gray-500 mt-1">0 = использовать все трассы</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Image Display Area -->
+            <div class="flex-1">
+                <div id="image-viewer" class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-4">Результаты обработки</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Original Image -->
+                        <div>
+                            <h3 class="text-lg font-medium mb-2">Оригинальное изображение</h3>
+                            <div class="border border-gray-300 rounded-lg overflow-hidden">
+                                <div id="original-image-placeholder" class="h-64 flex items-center justify-center text-gray-500">
+                                    Загрузите изображение
+                                </div>
+                                <img id="original-image" src="" alt="Original" class="w-full h-auto max-h-96 object-contain hidden">
+                            </div>
+                        </div>
+                        
+                        <!-- Processed Image -->
+                        <div>
+                            <h3 class="text-lg font-medium mb-2">Сейсмические данные</h3>
+                            <div class="border border-gray-300 rounded-lg overflow-hidden">
+                                <div id="processed-image-placeholder" class="h-64 flex items-center justify-center text-gray-500">
+                                    Обработайте изображение
+                                </div>
+                                <img id="processed-image" src="" alt="Processed" class="w-full h-auto max-h-96 object-contain hidden">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Traces Information -->
+                    <div id="traces-info" class="mt-6 p-4 bg-gray-50 rounded-lg hidden">
+                        <h4 class="text-md font-medium mb-2">Информация о данных</h4>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div>
+                                <span class="text-gray-600">Временных отсчетов:</span>
+                                <div id="n-time" class="font-mono"></div>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Количество трасс:</span>
+                                <div id="n-traces" class="font-mono"></div>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Шаг по времени (dt):</span>
+                                <div id="dt-info" class="font-mono"></div>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Общее время:</span>
+                                <div id="total-time" class="font-mono"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Control Panel -->
+                <div id="processing-controls" class="bg-white rounded-lg shadow-md p-6 mt-6">
+                    <h2 class="text-xl font-semibold mb-4">Управление</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button id="process-btn" disabled 
+                                class="w-full py-3 px-4 rounded-md font-medium transition-colors bg-gray-300 text-gray-500 cursor-not-allowed">
+                            Обработать изображение
+                        </button>
+                        
+                        <button id="download-btn" disabled 
+                                class="w-full py-3 px-4 rounded-md font-medium transition-colors bg-gray-300 text-gray-500 cursor-not-allowed">
+                            <div class="flex items-center justify-center">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                Скачать SEG-Y файл
+                            </div>
+                        </button>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                        <h3 class="text-sm font-medium text-blue-800 mb-2">Инструкция:</h3>
+                        <ol class="text-sm text-blue-700 space-y-1">
+                            <li>1. Загрузите изображение (PNG, JPG, BMP)</li>
+                            <li>2. Настройте параметры обработки</li>
+                            <li>3. Нажмите "Обработать изображение"</li>
+                            <li>4. Скачайте полученный SEG-Y файл</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
